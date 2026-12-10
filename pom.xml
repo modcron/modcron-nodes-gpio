@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.modcron</groupId>
+  <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
+  <artifactId>modcron-nodes-gpio</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Modcron GPIO nodes</name>
+  <description>GPIO nodes for Modcron on a Raspberry Pi or any Linux board with a GPIO character device: GPIO In (the edges of a line) and GPIO Out (set a line high or low).</description>
+  <url>https://github.com/modcron/modcron-nodes-gpio</url>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <properties>
+    <maven.compiler.release>26</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- The Node API the plugin compiles against; the server provides it and Jackson at run time. -->
+    <modcron.node-api.version>0.8.0</modcron.node-api.version>
+    <!-- The Modcron build whose engine and test harness the tests run on (not the Node API). -->
+    <modcron.version>0.3.0-SNAPSHOT</modcron.version>
+    <kit.version>0.1.0-SNAPSHOT</kit.version>
+    <jackson.version>3.3.0</jackson.version>
+    <pi4j.version>4.0.2</pi4j.version>
+    <slf4j.version>2.0.17</slf4j.version>
+    <asm.version>9.11.1</asm.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.modcron</groupId>
+        <artifactId>modcron-node-api</artifactId>
+        <version>${modcron.node-api.version}</version>
+        <scope>provided</scope>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson.version}</version>
+        <scope>provided</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.modcron</groupId>
+        <artifactId>modcron-plugin-kit-testing</artifactId>
+        <version>${kit.version}</version>
+        <scope>test</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.modcron</groupId>
+        <artifactId>modcron-engine</artifactId>
+        <version>${modcron.version}</version>
+        <scope>test</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.modcron</groupId>
+        <artifactId>modcron-node-testing</artifactId>
+        <version>${modcron.version}</version>
+        <scope>test</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.junit.jupiter</groupId>
+        <artifactId>junit-jupiter</artifactId>
+        <version>6.1.3</version>
+        <scope>test</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.assertj</groupId>
+        <artifactId>assertj-core</artifactId>
+        <version>3.27.7</version>
+        <scope>test</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- Compiled against the Node API only; the server provides it and Jackson at run time. -->
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- Shaded in and relocated under com.modcron.nodes.gpio.shaded (below). Pi4J: its I/O model (digital
+         inputs and outputs, the context) and its FFM bindings for the Linux GPIO character device. -->
+    <dependency>
+      <groupId>com.pi4j</groupId>
+      <artifactId>pi4j-core</artifactId>
+      <version>${pi4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.pi4j</groupId>
+      <artifactId>pi4j-plugin-ffm</artifactId>
+      <version>${pi4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+    <!-- Pi4J logs through SLF4J; the plugin's relocated copy logs nowhere. The nodes say what matters
+         through the node log. -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-nop</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+
+    <!-- Pi4J's mock provider: the tests drive lines with it. Never in the jar. -->
+    <dependency>
+      <groupId>com.pi4j</groupId>
+      <artifactId>pi4j-plugin-mock</artifactId>
+      <version>${pi4j.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-plugin-kit-testing</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-engine</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-testing</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.16.0</version>
+          <configuration>
+            <release>26</release>
+            <parameters>true</parameters>
+            <!-- Java 23+ needs this for the Node API's annotation processor, which writes
+                 META-INF/modcron/node-types and META-INF/modcron/node-api-version. -->
+            <proc>full</proc>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.6.1</version>
+          <configuration>
+            <!-- The FFM bindings' restricted calls, as a server started with native access for this plugin has them. -->
+            <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+            <systemPropertyVariables>
+              <!-- Pi4J's mock providers in place of the hardware (tests only; never a server setting) -->
+              <modcron-test.gpio.backend>com.modcron.nodes.gpio.device.MockBackend</modcron-test.gpio.backend>
+            </systemPropertyVariables>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.5.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-shade-plugin</artifactId>
+          <version>3.6.0</version>
+          <dependencies>
+            <!-- Relocating rewrites class files: the plugin's own ASM is too old for Java 26 class files. -->
+            <dependency><groupId>org.ow2.asm</groupId><artifactId>asm</artifactId><version>${asm.version}</version></dependency>
+            <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-commons</artifactId><version>${asm.version}</version></dependency>
+          </dependencies>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <!-- the licence and notice travel in the jar, with the bundled libraries' licence texts -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>LICENSE</include><include>NOTICE</include></includes>
+      </resource>
+      <resource>
+        <directory>${project.basedir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>LICENSES/*</include></includes>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <!-- The plugin descriptor: manifest entries written from this pom at every build. The Node API
+             version is recorded by the Node API's annotation processor (META-INF/modcron/node-api-version). -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Modcron-Plugin-Id>${project.artifactId}</Modcron-Plugin-Id>
+              <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
+              <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
+              <Modcron-Plugin-Repository>modcron/modcron-nodes-gpio</Modcron-Plugin-Repository>
+              <!-- The plugin calls native code (Java's FFM API): a server starts its nodes only when its
+                   setting modcron.plugins.native-access names this plugin. Older servers ignore it. -->
+              <Modcron-Plugin-Native-Access>true</Modcron-Plugin-Native-Access>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+              </transformers>
+              <!-- Every bundled library moves under this plugin's own package, so a server or another plugin
+                   that has its own copy never meets ours. -->
+              <relocations>
+                <relocation>
+                  <pattern>com.pi4j</pattern>
+                  <shadedPattern>com.modcron.nodes.gpio.shaded.pi4j</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.slf4j</pattern>
+                  <shadedPattern>com.modcron.nodes.gpio.shaded.slf4j</shadedPattern>
+                </relocation>
+              </relocations>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <!-- module descriptors name the unrelocated packages -->
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                    <exclude>META-INF/*.SF</exclude><exclude>META-INF/*.DSA</exclude><exclude>META-INF/*.RSA</exclude>
+                    <exclude>META-INF/maven/**</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <!-- their licence and notice texts are in META-INF/LICENSES/ and this plugin's NOTICE -->
+                  <artifact>com.pi4j:*</artifact>
+                  <excludes>
+                    <exclude>LICENSE.txt</exclude>
+                    <exclude>NOTICE.txt</exclude>
+                    <!-- Pi4J's own readme and build stamp: nothing reads them but Pi4J's banner -->
+                    <exclude>README.md</exclude>
+                    <exclude>build.properties</exclude>
+                    <!-- Pi4J's own plugin list: the plugin builds its Pi4J context by hand, with nothing found by scanning -->
+                    <exclude>META-INF/services/**</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <artifact>org.slf4j:*</artifact>
+                  <excludes><exclude>META-INF/LICENSE.txt</exclude></excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- After the jar is built: JarIT checks what travels in it (licences, notices, relocation, descriptor). -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.6.1</version>
+        <configuration>
+          <systemPropertyVariables>
+            <plugin.jar>${project.build.directory}/${project.build.finalName}.jar</plugin.jar>
+          </systemPropertyVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <goals><goal>integration-test</goal><goal>verify</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

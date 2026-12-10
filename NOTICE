@@ -1,0 +1,32 @@
+Modcron GPIO nodes
+Copyright 2026 Luumo Factory Limited
+
+This product is a plugin for Modcron and is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The plugin jar bundles third-party software, shaded in and relocated under com.modcron.nodes.gpio.shaded, so a server
+or another plugin with its own copy never meets it. Each is under its own licence; the texts are in the LICENSES/
+folder and in the jar's META-INF/LICENSES/.
+
+  Pi4J 4.0.2 (com.pi4j:pi4j-core, com.pi4j:pi4j-plugin-ffm)
+    The Pi4J Project. Apache License 2.0. Its I/O model (digital inputs and outputs) and its bindings, through Java's
+    Foreign Function & Memory API, to the Linux GPIO character device. Relocated to com.modcron.nodes.gpio.shaded.pi4j.
+    See LICENSES/pi4j-Apache-2.0.txt. https://pi4j.com, source: https://github.com/Pi4J/pi4j
+    Pi4J's NOTICE, passed on as its section 4(d) asks:
+
+      Pi4J :: Java library for Raspberry Pi
+      This product includes software developed at: The Pi4J Project (https://pi4j.com/).
+      This product was originally authored by: Robert Savage
+      This software is licensed under the Apache License, Version 2.0.
+      More information about licensing terms can be found at: https://pi4j.com/license.html
+      (in full in LICENSES/pi4j-NOTICE.txt)
+
+  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+    Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. Pi4J logs through it; the plugin's copy logs
+    nowhere. Relocated to com.modcron.nodes.gpio.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
+
+Native libraries: none is bundled, and none is loaded but the system's own C library (GNU C Library, LGPL-2.1-or-later,
+part of the operating system, not distributed with this plugin), which the plugin calls through Java's Foreign Function &
+Memory API for open, close, read, ioctl and poll. Pi4J's FFM module can also load libi2c (from i2c-tools, LGPL-2.1) for
+SMBus; this plugin does not use that part and never loads it. libgpiod is not used: the plugin speaks to the kernel's GPIO
+character device directly. The Modcron Node API and Jackson are provided by the Modcron server that loads the plugin and are not part
+of its jar.
