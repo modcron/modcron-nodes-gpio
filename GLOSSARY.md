@@ -69,6 +69,12 @@ header. _Avoid_: adapter, port.
 **Register** — Where in an I2C device a transfer starts: one or two bytes written first, in the same transfer.
 _Avoid_: offset, command (accepted in help only).
 
+**Frame** — The bytes Shift Out clocks out for one Modcron message: 1 to 4096 bytes, taking at most 10 seconds at the
+bit rate set. _Avoid_: packet, burst (a Modcron message is the unit that carries it).
+
+**Shift Out** — A node that clocks bytes out bit by bit on a data line and a clock line (and optionally pulses a latch
+line), for chips on pins that aren't the SPI pins. _Avoid_: bit-bang node, software SPI (as its name; fine in the help).
+
 **SPI device** — An SPI device service (`spi-device`): a bus and chip select, `/dev/spidevB.C`, with the device's mode
 and speed. Two services for one chip select must have the same settings. _Avoid_: SPI bus (for the service), port.
 

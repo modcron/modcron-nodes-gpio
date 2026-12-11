@@ -2,7 +2,8 @@
 
 GPIO nodes for [Modcron](https://github.com/modcron), for a Raspberry Pi or any Linux board with a GPIO character
 device: **GPIO In** (a Modcron message per edge of a line), **GPIO Out** (set a line high or low), **PWM Out**
-(software PWM on a line), **I2C Read** and **I2C Write**, and **SPI Transfer**. Plugin id
+(software PWM on a line), **I2C Read** and **I2C Write**, **SPI Transfer**, and **Shift Out** (a byte array clocked
+out on two lines of your choice, such as an LED strip's data and clock). Plugin id
 `modcron-nodes-gpio`. The words the plugin uses are in [GLOSSARY.md](GLOSSARY.md), and the decisions behind its less
 obvious rules are in [docs/adr/](docs/adr/).
 
@@ -17,6 +18,7 @@ obvious rules are in [docs/adr/](docs/adr/).
 | `i2c-bus` | I2C bus | the service: the bus's device, `/dev/i2c-1` on a Raspberry Pi |
 | `spi-transfer` | SPI Transfer | one SPI transfer: bytes out, as many bytes back |
 | `spi-device` | SPI device | the service: `/dev/spidevB.C` with the device's mode and speed |
+| `shift-out` | Shift Out | clocks the bytes of a Modcron message out bit by bit on a data line and a clock line |
 
 **Status: beta, tried on a Raspberry Pi 5** (Raspberry Pi OS, arm64, the server in a container with a 512 MB limit).
 Checked there with jumper wires between lines: GPIO In's edges, debounce, pull up and pull down, a burst of 1179 edges
@@ -25,7 +27,7 @@ taken up again once another program let it go; a second node on a line refused; 
 8 MHz, and with nothing on the device's input line; PWM Out at 50 to 500 Hz with the duty measured, and its level at
 stop; I2C Read on the board's fan controller, matching i2cget, and a missing device said in words. Before that, and
 still in each build, the nodes are tested against stand-ins: Pi4J's mock provider in place of the chip, and the plugin's
-own calls to the kernel against devices that are no GPIO chip. Not tried on hardware yet: I2C Write.
+own calls to the kernel against devices that are no GPIO chip. Not tried on hardware yet: I2C Write and Shift Out.
 
 ## How it is built
 
@@ -39,7 +41,7 @@ own calls to the kernel against devices that are no GPIO chip. Not tried on hard
   names `modcron-nodes-gpio`; the container image then adds the flag itself. Without it the server does not start
   the plugin's nodes and says so, naming the setting.
 - **Native libraries:** none in the jar, and none loaded but the system's C library. libgpiod is not needed.
-- **Needs a server with Node API 0.8**, the first with the native-access setting.
+- **Needs Node API 0.9** (a server that has it; 0.8 was the first with the native-access setting).
 - **Build:** Java 26 or newer and Maven, with the Node API in your local Maven repository. `mvn verify` runs the tests,
   which need Modcron's engine and test harness (not public yet).
 
@@ -245,6 +247,74 @@ container with its group, as above.
   first. The mode is set again before each transfer, since other programs may use the device too.
 - **Simulated, it sends nothing** and says what it would send.
 
+## Shift Out
+
+**Shift Out** (`shift-out`) clocks the bytes of a Modcron message out, bit by bit, on a **data line** and a **clock
+line** of your choice, in one go: for chips that take a clocked bit stream but are wired to lines that are not the SPI
+pins. LED strips (APA102, such as the Pimoroni Blinkt!, and DotStar), shift registers (74HC595) and the like. It is
+software SPI, write only. One Modcron message is one frame; the message then goes on by `out`. The first use was a
+Blinkt!: its 8 pixels' frame is 40 bytes, one Modcron message and a few milliseconds, where GPIO Out needs one
+message for every level change (960 of them, over 8 seconds).
+
+| Field | Meaning |
+|---|---|
+| Chip | the GPIO chip service |
+| Data line, Clock line | BCM numbers, different from each other (a Blinkt! on a Raspberry Pi: data 23, clock 24) |
+| Latch line | optional: after the last bit it gives one pulse, for chips that show what was shifted in only then (a 74HC595's RCLK). It pulses for half a bit period |
+| Latch pulse | `high` (default: the latch rests low, pulses high) or `low` |
+| Bit order | `most significant bit first` (default) or `least significant bit first` |
+| Clock idle level | `low` (default: SPI mode 0, as APA102, 74HC595 and WS2801 want) or `high` |
+| Bit rate (Hz) | the highest rate bits are clocked at: 100000 (default), 1 to 1000000 |
+| Bytes from, Data path, Attachment, Bytes | as SPI Transfer: an array of numbers 0 to 255 or hex text at a path of the Modcron message (default `payload`), an attachment, or fixed hex |
+| Result path | where `{sent, bits, milliseconds, hertz}` is written (default `payload`); empty keeps the Modcron message as it is |
+
+- **The result says what was done:** `sent` bytes, `bits`, the `milliseconds` the frame took, and the `hertz` reached.
+- **How a bit goes out.** The data is set while the clock is at its idle level, and the chip reads it on the edge away
+  from idle. Each bit is two calls into the kernel: data and clock to idle together, then the clock away from idle.
+  After the last bit the clock is back at idle and the data low, then the latch pulses if there is one.
+- **The rate is a ceiling.** Every level lasts at least half a bit period, so bits are never clocked faster than set.
+  Each call into the kernel takes a few microseconds on a Raspberry Pi, so at the top of the range the rate reached is
+  lower than the rate set; the result says what it was. At the default 100 kHz a frame of 40 bytes takes a few milliseconds.
+  Waits under 1 ms are made by spinning (a busy thread for those milliseconds); longer ones sleep.
+- **At most 4096 bytes in a frame**, and a frame that would take **more than 10 seconds** at the bit rate is refused
+  before anything is clocked, in words ("4096 bytes at 100 Hz would take 5.5 minutes; at most 10 seconds per Modcron
+  message"). Frames go one at a time: a Modcron message that arrives while one is going waits its turn.
+- **The lines are taken once, at start, in one request to the kernel**, so that data and clock can change in one
+  call, and held while the node runs: clock at its idle level, data low, latch at rest. **They keep those levels after
+  the node stops**: the node sets them once more, then lets go, and on a Raspberry Pi they go on driving them until
+  something else sets them (`pinctrl get 23,24` shows it). Do not rely on the level a line rests at before the node
+  starts: a board may pull a line up or down on its own.
+- **Refused in words, as the other GPIO nodes do:** a line held by another node (named), by another program or by the
+  kernel; no chip; no permission; no native access. A node that cannot take its lines raises its alarm and each
+  Modcron message tries again. The same line named twice is refused when the node starts.
+- **If the chip goes while a frame is going**, the Modcron message goes to the error output saying the frame may have
+  been sent in part: check before sending it again.
+- **A stop during a frame** ends it within about 20 ms, with the lines at rest; that frame is not sent whole.
+- **Not safe to simulate.** Simulated, it clocks nothing and says what it would send.
+
+### Example: a Blinkt!
+
+A Blinkt! has 8 APA102 pixels on data GPIO23 (header pin 16) and clock GPIO24 (header pin 18). One frame is 4 zero
+bytes, then for each pixel `0xE0 | brightness` (0 to 31), blue, green, red, then 4 bytes of ones. Three nodes:
+
+1. **Manual** (or any trigger) with the payload: a list of 8 colours, `[[255,0,0],[255,128,0], …]` as `[red, green, blue]`.
+2. **JS Function** that builds the frame:
+
+   ```js
+   // The APA102 frame for the 8 pixels of a Blinkt!: 4 zero bytes, then for each pixel
+   // 0xE0 | brightness (0 to 31), blue, green, red, then 4 bytes of ones.
+   const brightness = 7;
+   const frame = [0, 0, 0, 0];
+   for (const [red, green, blue] of message.payload) {
+     frame.push(0xE0 | brightness, blue, green, red);
+   }
+   frame.push(255, 255, 255, 255);
+   message.payload = frame;
+   return message;
+   ```
+3. **Shift Out**: chip service `/dev/gpiochip0`, data line 23, clock line 24, the other settings as they are. Its result,
+   `{"sent": 40, "bits": 320, "milliseconds": 3.7, "hertz": 86000}`, replaces the payload (the figures are an example).
+
 ## PWM Out
 
 **PWM Out** (`pwm-out`) runs pulse width modulation on a GPIO line: high for the duty's share of each period, low
@@ -274,7 +344,9 @@ line).
 
 ## Testing
 
-- **Everywhere:** the nodes run in a real Modcron engine against Pi4J's **mock provider** (`MockBackend` in the tests,
+- **Everywhere:** Shift Out runs against a fake chip that records every call to the kernel: the exact levels after each
+  call, both bit orders and idle levels, the latch, an APA102 frame for 8 pixels, the rate bound.
+  The other nodes run in a real Modcron engine against Pi4J's **mock provider** (`MockBackend` in the tests,
   named by the system property `modcron-test.gpio.backend`, never a server setting): edges, debounce, the claim
   refusal, a chip that goes away and comes back, a burst of 10,000 edges, every level spelling, simulate. The plugin's
   own line requests are tried through the real FFM bindings on any machine against devices that are no GPIO chip.
