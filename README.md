@@ -27,7 +27,7 @@ taken up again once another program let it go; a second node on a line refused; 
 8 MHz, and with nothing on the device's input line; PWM Out at 50 to 500 Hz with the duty measured, and its level at
 stop; I2C Read on the board's fan controller, matching i2cget, and a missing device said in words. Before that, and
 still in each build, the nodes are tested against stand-ins: Pi4J's mock provider in place of the chip, and the plugin's
-own calls to the kernel against devices that are no GPIO chip. Not tried on hardware yet: I2C Write and Shift Out.
+own calls to the kernel against devices that are no GPIO chip. Shift Out: tried on a Raspberry Pi 5 with a Pimoroni Blinkt! (frame times, refusals, lines at stop); pixel colours not yet confirmed. Not tried on hardware yet: I2C Write.
 
 ## How it is built
 

@@ -5,9 +5,9 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-gpio</artifactId>
-  <version>0.2.0-SNAPSHOT</version>
+  <version>0.2.0</version>
   <name>Modcron GPIO nodes</name>
-  <description>Hardware nodes for Modcron on a Raspberry Pi or any Linux board, through the kernel's character devices: GPIO In (the edges of a line), GPIO Out (set a line high or low), PWM Out, I2C Read and I2C Write, and SPI Transfer.</description>
+  <description>Hardware nodes for Modcron on a Raspberry Pi or any Linux board, through the kernel's character devices: GPIO In (the edges of a line), GPIO Out (set a line high or low), PWM Out, I2C Read and I2C Write, SPI Transfer, and Shift Out (a byte array clocked out on a data and a clock line).</description>
   <url>https://github.com/modcron/modcron-nodes-gpio</url>
   <licenses>
     <license>
