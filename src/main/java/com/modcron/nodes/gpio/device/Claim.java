@@ -25,6 +25,7 @@ public final class Claim implements AutoCloseable {
   private final ReentrantLock turns;
   private final String ioId;
   private IO<?, ?, ?> io;
+  private AutoCloseable other;
   private boolean closed;
 
   Claim(
@@ -82,6 +83,20 @@ public final class Claim implements AutoCloseable {
     return made;
   }
 
+  /**
+   * Records something else the node opened under this claim that is not a Pi4J IO (a request for
+   * several lines at once), so that letting go closes it too. If the claim was let go meanwhile,
+   * it is closed at once and this throws.
+   */
+  public synchronized <T extends AutoCloseable> T holdOther(T made) {
+    if (closed) {
+      closeQuietly(made);
+      throw new IllegalStateException(what() + " was taken over by a newer instance of the node");
+    }
+    other = made;
+    return made;
+  }
+
   /** Lets go: the IO is shut down and the device closed if no other node uses it. */
   @Override
   public void close() {
@@ -90,12 +105,24 @@ public final class Claim implements AutoCloseable {
 
   void dropIo() {
     IO<?, ?, ?> held;
+    AutoCloseable otherHeld;
     synchronized (this) {
       closed = true;
       held = io;
       io = null;
+      otherHeld = other;
+      other = null;
     }
     if (held != null) shut(held);
+    if (otherHeld != null) closeQuietly(otherHeld);
+  }
+
+  private static void closeQuietly(AutoCloseable made) {
+    try {
+      made.close();
+    } catch (Exception ignored) {
+      // nothing more can be done for lines of a device that has gone
+    }
   }
 
   private void shut(IO<?, ?, ?> made) {
