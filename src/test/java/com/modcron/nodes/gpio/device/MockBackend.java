@@ -2,6 +2,8 @@
 package com.modcron.nodes.gpio.device;
 
 import com.modcron.node.NodeError;
+import com.modcron.nodes.gpio.LineSet;
+import com.modcron.nodes.gpio.LineSetSource;
 import com.pi4j.Pi4J;
 import com.pi4j.context.Context;
 import com.pi4j.io.IO;
@@ -17,8 +19,11 @@ import com.pi4j.plugin.mock.provider.gpio.digital.MockDigitalOutputProviderImpl;
 import com.pi4j.plugin.mock.provider.i2c.MockI2CProviderImpl;
 import com.pi4j.plugin.mock.provider.pwm.MockPwmProviderImpl;
 import com.pi4j.plugin.mock.provider.spi.MockSpiProviderImpl;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -27,7 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * ({@link #gone}): opening it is refused as on a server, and the inputs and outputs already made
  * fail as a line request of a vanished chip does.
  */
-public final class MockBackend implements Backend {
+public final class MockBackend implements Backend, LineSetSource {
 
   /** Every context opened, newest last. */
   public static final List<Context> OPENED = new CopyOnWriteArrayList<>();
@@ -38,7 +43,19 @@ public final class MockBackend implements Backend {
   /** How many times a device was opened. */
   public static volatile int opens;
 
+  /** Every request for several output lines made, newest last. */
+  public static final List<FakeLines> LINE_SETS = new CopyOnWriteArrayList<>();
+
+  /** Lines another program holds, by number: the words a request for one is refused in. */
+  public static final Map<Integer, String> BUSY = new ConcurrentHashMap<>();
+
+  /** Whether fake lines record each call (off for a flood: a frame is 65,000 calls). */
+  public static volatile boolean recording = true;
+
   public static void reset() {
+    recording = true;
+    LINE_SETS.clear();
+    BUSY.clear();
     OPENED.clear();
     GONE.clear();
     opens = 0;
@@ -71,6 +88,78 @@ public final class MockBackend implements Backend {
             .build();
     OPENED.add(c);
     return c;
+  }
+
+  /** A fake chip's request for output lines: records every call, refuses as a real chip would. */
+  @Override
+  public LineSet outputs(String device, int[] lines, long initial) {
+    if (GONE.contains(device)) throw gone();
+    for (int line : lines) {
+      String holder = BUSY.get(line);
+      if (holder != null) throw new DeviceRefused(holder);
+    }
+    FakeLines made = new FakeLines(device, lines, initial);
+    LINE_SETS.add(made);
+    return made;
+  }
+
+  static RuntimeException gone() {
+    return new com.pi4j.exception.Pi4JException(
+        "Error during call to method 'call': No such device (19)");
+  }
+
+  /**
+   * The lines of one request to a fake chip: the levels after every call (bit i for line i), and the
+   * calls themselves, so a test can say what changed together.
+   */
+  public static final class FakeLines implements LineSet {
+    public final String device;
+    public final int[] lines;
+    public final long initial;
+    /** Each call as {values, mask}, as given. */
+    public final List<long[]> calls = new CopyOnWriteArrayList<>();
+    /** The levels of all the lines after each call. */
+    public final List<Long> levels = new CopyOnWriteArrayList<>();
+    /** The time of each call (System.nanoTime()). */
+    public final List<Long> times = new CopyOnWriteArrayList<>();
+    public volatile boolean closed;
+    private volatile long now;
+
+    public FakeLines(String device, int[] lines, long initial) {
+      this.device = device;
+      this.lines = lines;
+      this.initial = initial;
+      this.now = initial;
+    }
+
+    @Override
+    public void set(long values, long mask) {
+      if (closed) throw new IllegalStateException("The lines were let go");
+      if (GONE.contains(device)) throw gone();
+      synchronized (this) {
+        now = (now & ~mask) | (values & mask);
+        if (!recording) return;
+        calls.add(new long[] {values, mask});
+        levels.add(now);
+        times.add(System.nanoTime());
+      }
+    }
+
+    public long level() {
+      return now;
+    }
+
+    @Override
+    public void close() {
+      closed = true;
+    }
+
+    /** The levels after each call, as text such as "d0c1". */
+    public List<String> seen(int dataBit, int clockBit) {
+      List<String> out = new ArrayList<>();
+      for (long l : levels) out.add("d" + ((l >> dataBit) & 1) + "c" + ((l >> clockBit) & 1));
+      return out;
+    }
   }
 
   /** The mock input made on a line, in any context still open. */
