@@ -54,7 +54,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " not bytes the Modcron message goes to the error output saying so. When the chip is"
             + " not there, the server may not open it, or another program or a kernel driver holds"
             + " a line, the node raises its alarm saying so, and each Modcron message tries to take them"
-            + " again (the next message after the cause is gone takes them) and goes to the error"
+            + " again (the first one after the cause is gone takes them) and goes to the error"
             + " output with the same words until it can."
             + " Not safe to simulate: simulated, it sends nothing and says what it would send.")
 public class ShiftOut implements ProcessNode<ShiftOut.Config> {
