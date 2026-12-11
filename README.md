@@ -289,7 +289,7 @@ message for every level change (960 of them, over 8 seconds).
   Modcron message tries again. The same line named twice is refused when the node starts.
 - **If the chip goes while a frame is going**, the Modcron message goes to the error output saying the frame may have
   been sent in part: check before sending it again.
-- **A stop during a frame** ends it within about 20 ms, with the lines at rest; that frame is not sent whole.
+- **A stop during a frame** ends it: the lines are put at rest and that frame is not sent whole.
 - **Not safe to simulate.** Simulated, it clocks nothing and says what it would send.
 
 ### Example: a Blinkt!

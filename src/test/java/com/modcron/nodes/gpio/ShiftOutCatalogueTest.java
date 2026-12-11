@@ -59,6 +59,6 @@ class ShiftOutCatalogueTest {
     }
     var rate = t.fields().stream().filter(f -> f.name().equals("bitRate")).findFirst().orElseThrow();
     assertThat(rate.help()).contains("1,000,000").contains("rate reached");
-    assertThat(t.outputs()).extracting("name").contains("out");
+    assertThat(t.outputs()).contains("out");
   }
 }

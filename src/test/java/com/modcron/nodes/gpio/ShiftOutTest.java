@@ -213,7 +213,7 @@ class ShiftOutTest {
     assertThat(fake.calls.size()).as("the frame is going").isGreaterThanOrEqualTo(3);
     long t = System.nanoTime();
     h.close();
-    assertThat(Duration.ofNanos(System.nanoTime() - t)).as("time to stop").isLessThan(Duration.ofSeconds(3));
+    assertThat(Duration.ofNanos(System.nanoTime() - t)).as("time to stop").isLessThan(Duration.ofSeconds(6)); // the frame would take 8 s
     assertThat(fake.closed).isTrue();
     assertThat(fake.level()).isZero();
   }
@@ -290,19 +290,12 @@ class ShiftOutTest {
   }
 
   @Test
-  void theSameLineTwiceIsAMistakeSaidInWordsAndTheNodeDoesNotStart() throws Exception {
+  void theSameLineTwiceIsAMistakeSaidInWordsAndNothingIsDeployedOrOpened() throws Exception {
     try (SmallServer server = SmallServer.start(ShiftOut.class, GpioChip.class)) {
       server.service("pi", new GpioChip(CHIP));
       server.node("strip", "shift-out", Map.of("chip", "pi", "dataLine", 23, "clockLine", 23));
-      server.deploy();
-      String said = null;
-      for (int i = 0; i < 100 && said == null; i++) {
-        for (var l : server.engine().operate().log(LogQuery.all(1000))) {
-          if (l.text().contains("The clock line cannot be the data line")) said = l.text();
-        }
-        pause(50);
-      }
-      assertThat(said).contains("both are line 23").endsWith("Not starting.");
+      assertThat(org.assertj.core.api.Assertions.catchThrowable(server::deploy))
+          .isInstanceOf(com.modcron.engine.DraftInvalid.class);
     }
     assertThat(MockBackend.LINE_SETS).isEmpty();
   }

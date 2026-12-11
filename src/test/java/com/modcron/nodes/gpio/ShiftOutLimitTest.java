@@ -3,7 +3,6 @@ package com.modcron.nodes.gpio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.modcron.kit.testing.SmallHeap;
 import com.modcron.node.Message;
 import com.modcron.nodes.gpio.device.Backend;
 import com.modcron.nodes.gpio.device.MockBackend;
@@ -23,18 +22,33 @@ class ShiftOutLimitTest {
 
   @Test
   void twoShiftOutsAtTheirLimitAtTheSmallestHeap() throws Exception {
-    SmallHeap.Result r = SmallHeap.run(TwoAtTheLimit.class);
-    assertThat(r.outOfMemory()).as(r.output()).isFalse();
-    assertThat(r.exitCode()).as(r.output()).isZero();
-    assertThat(r.output()).contains("array handled 90, refused in words 10");
-    assertThat(r.output()).contains("hex handled 90, refused in words 10");
-    r.output()
+    // the image's own JVM arguments at 128 MB (Serial collector below 256 MB)
+    java.util.List<String> cmd = new java.util.ArrayList<>();
+    cmd.add(java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString());
+    cmd.addAll(
+        java.util.List.of(
+            "-Xmx128m",
+            "-XX:+UseSerialGC",
+            "-XX:TrimNativeHeapInterval=5000",
+            "-XX:+ExitOnOutOfMemoryError",
+            "--enable-native-access=ALL-UNNAMED",
+            "-cp",
+            System.getProperty("java.class.path"),
+            TwoAtTheLimit.class.getName()));
+    Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+    String output = new String(p.getInputStream().readAllBytes());
+    assertThat(p.waitFor(300, java.util.concurrent.TimeUnit.SECONDS)).as(output).isTrue();
+    assertThat(p.exitValue()).as("a result or words, never an exit: " + output).isZero();
+    assertThat(output).doesNotContain("OutOfMemoryError");
+    assertThat(output).contains("array handled 90, refused in words 10");
+    assertThat(output).contains("hex handled 90, refused in words 10");
+    output
         .lines()
         .filter(l -> l.contains(" handled "))
         .forEach(l -> System.out.println("ShiftOutLimitTest: " + l));
   }
 
-  /** Run in a JVM of its own at -Xmx128m by {@link SmallHeap}. */
+  /** Run in a JVM of its own at -Xmx128m by the test above. */
   public static final class TwoAtTheLimit {
 
     static final int MESSAGES = 100;
