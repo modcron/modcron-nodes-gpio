@@ -285,8 +285,9 @@ message for every level change (960 of them, over 8 seconds).
   something else sets them (`pinctrl get 23,24` shows it). Do not rely on the level a line rests at before the node
   starts: a board may pull a line up or down on its own.
 - **Refused in words, as the other GPIO nodes do:** a line held by another node (named), by another program or by the
-  kernel; no chip; no permission; no native access. A node that cannot take its lines raises its alarm and each
-  Modcron message tries again. The same line named twice is refused when the node starts.
+  kernel; no chip; no permission; no native access. A node that cannot take its lines at start raises its alarm
+  ("Not taking data line 23 … and clock line 24 …: <why>") and each Modcron message tries to take them again; the
+  first one after the cause is gone takes them (the node log then says "Holding …") and is sent. The same line named twice is refused when the node starts.
 - **If the chip goes while a frame is going**, the Modcron message goes to the error output saying the frame may have
   been sent in part: check before sending it again.
 - **A stop during a frame** ends it: the lines are put at rest and that frame is not sent whole.

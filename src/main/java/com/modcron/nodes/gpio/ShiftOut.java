@@ -53,8 +53,9 @@ import tools.jackson.databind.node.ObjectNode;
             + " {sent (bytes), bits, milliseconds, hertz (the rate reached)}. When the bytes are"
             + " not bytes the Modcron message goes to the error output saying so. When the chip is"
             + " not there, the server may not open it, or another program or a kernel driver holds"
-            + " a line, the node raises its alarm saying so, and each Modcron message tries again"
-            + " and goes to the error output with the same words until the lines can be taken."
+            + " a line, the node raises its alarm saying so, and each Modcron message tries to take them"
+            + " again (the next message after the cause is gone takes them) and goes to the error"
+            + " output with the same words until it can."
             + " Not safe to simulate: simulated, it sends nothing and says what it would send.")
 public class ShiftOut implements ProcessNode<ShiftOut.Config> {
 
@@ -205,8 +206,8 @@ public class ShiftOut implements ProcessNode<ShiftOut.Config> {
               ? notNow.getMessage()
               : Errno.words(notNow, "open", "the lines");
       letGo();
-      host.alarm("Lines are not set: " + why);
-      host.log().warn(why + " Each Modcron message tries again.");
+      host.alarm(notTaken(host, why));
+      host.log().warn(why + " The next Modcron message takes the lines again.");
     }
   }
 
@@ -250,10 +251,11 @@ public class ShiftOut implements ProcessNode<ShiftOut.Config> {
         try {
           open(host); // not open yet, or let go after a failure: take the lines again
         } catch (NodeError e) {
-          host.alarm("Lines are not set: " + e.getMessage());
+          host.alarm(notTaken(host, e.getMessage()));
           throw e;
         }
         host.clearAlarm();
+        host.log().info("Holding " + what(c, chipPath(host)) + ".");
       }
       LineSet set = lines;
       try {
@@ -437,6 +439,11 @@ public class ShiftOut implements ProcessNode<ShiftOut.Config> {
     claims = null;
     lines = null;
     if (c != null) c.close();
+  }
+
+  /** The alarm for lines that could not be taken: which lines, and why (who holds one, if known). */
+  private static String notTaken(NodeHost<Config> host, String why) {
+    return "Not taking " + what(host.config(), chipPath(host)) + ": " + why;
   }
 
   private static String chipPath(NodeHost<Config> host) {

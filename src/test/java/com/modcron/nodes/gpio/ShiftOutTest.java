@@ -163,7 +163,8 @@ class ShiftOutTest {
     String words = LineRequests.inUse("line 24 (header pin 18)", CHIP, "gpiomon");
     MockBackend.BUSY.put(24, words);
     try (NodeHarness h = blinkt(Map.of()).start()) {
-      assertThat(h.awaitAlarm().text()).isEqualTo("Lines are not set: " + words);
+      assertThat(h.awaitAlarm().text()).isEqualTo("Not taking data line 23 (header pin 16) and clock line 24 (header pin 18) of "
+              + CHIP + ": " + words);
       assertThat(words).contains("is in use by 'gpiomon'").contains("Only one may use a line.");
       h.send("[1]");
       assertThat(h.nextError().error().what()).isEqualTo(words);
@@ -171,6 +172,7 @@ class ShiftOutTest {
       h.send("[1]");
       h.next("out");
       assertThat(h.alarm()).isNull();
+      assertThat(h.log()).anySatisfy(l -> assertThat(l).contains("Holding data line 23 (header pin 16) and clock line 24"));
       assertThat(FrameBits.read(lines(), false)).isEqualTo("00000001");
     }
   }
@@ -179,7 +181,8 @@ class ShiftOutTest {
   void aChipThatIsNotThereAndOneThatGoesAwayMidWayAreSaidInWords() {
     MockBackend.gone(CHIP, true);
     try (NodeHarness h = blinkt(Map.of()).start()) {
-      assertThat(h.awaitAlarm().text()).startsWith("Lines are not set: There is no GPIO chip " + CHIP);
+      assertThat(h.awaitAlarm().text()).startsWith("Not taking data line 23 (header pin 16) and clock line 24 (header pin 18) of "
+              + CHIP + ": There is no GPIO chip " + CHIP);
       h.send("[1]");
       assertThat(h.nextError().error().what()).contains("There is no GPIO chip " + CHIP);
       MockBackend.gone(CHIP, false);
