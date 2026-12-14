@@ -264,7 +264,7 @@ message for every level change (960 of them, over 8 seconds).
 | Latch pulse | `high` (default: the latch rests low, pulses high) or `low` |
 | Bit order | `most significant bit first` (default) or `least significant bit first` |
 | Clock idle level | `low` (default: SPI mode 0, as APA102, 74HC595 and WS2801 want) or `high` |
-| Bit rate (Hz) | the highest rate bits are clocked at: 100000 (default), 1 to 1000000 |
+| Bit rate (Hz) | the highest rate bits are clocked at: 20000 (default), 1 to 1000000. If a strip lights only partly or shows wrong colours, lower it |
 | Bytes from, Data path, Attachment, Bytes | as SPI Transfer: an array of numbers 0 to 255 or hex text at a path of the Modcron message (default `payload`), an attachment, or fixed hex |
 | Result path | where `{sent, bits, milliseconds, hertz}` is written (default `payload`); empty keeps the Modcron message as it is |
 
@@ -274,7 +274,7 @@ message for every level change (960 of them, over 8 seconds).
   After the last bit the clock is back at idle and the data low, then the latch pulses if there is one.
 - **The rate is a ceiling.** Every level lasts at least half a bit period, so bits are never clocked faster than set.
   Each call into the kernel takes a few microseconds on a Raspberry Pi, so at the top of the range the rate reached is
-  lower than the rate set; the result says what it was. At the default 100 kHz a frame of 40 bytes takes a few milliseconds.
+  lower than the rate set; the result says what it was. At the default 20 kHz a frame of 40 bytes takes about 17 milliseconds.
   Waits under 1 ms are made by spinning (a busy thread for those milliseconds); longer ones sleep.
 - **At most 4096 bytes in a frame**, and a frame that would take **more than 10 seconds** at the bit rate is refused
   before anything is clocked, in words ("4096 bytes at 100 Hz would take 5.5 minutes; at most 10 seconds per Modcron
@@ -297,7 +297,8 @@ message for every level change (960 of them, over 8 seconds).
 ### Example: a Blinkt!
 
 A Blinkt! has 8 APA102 pixels on data GPIO23 (header pin 16) and clock GPIO24 (header pin 18). One frame is 4 zero
-bytes, then for each pixel `0xE0 | brightness` (0 to 31), blue, green, red, then 4 bytes of ones. Three nodes:
+bytes, then for each pixel `0xE0 | brightness` (0 to 31), blue, green, red, then 4 bytes of ones. On a Raspberry Pi 5 a Blinkt! showed every frame at 20000 and 40000 Hz but lost some from 60000 Hz up, so the default bit rate is 20000;
+if a strip lights only partly or shows wrong colours, lower the bit rate. Three nodes:
 
 1. **Manual** (or any trigger) with the payload: a list of 8 colours, `[[255,0,0],[255,128,0], …]` as `[red, green, blue]`.
 2. **JS Function** that builds the frame:

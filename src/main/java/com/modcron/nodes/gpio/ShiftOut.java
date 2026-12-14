@@ -62,7 +62,7 @@ public class ShiftOut implements ProcessNode<ShiftOut.Config> {
   /** The most bytes in one frame, as SPI Transfer's. */
   static final int MAX_BYTES = 4096;
 
-  static final int DEFAULT_HERTZ = 100_000;
+  static final int DEFAULT_HERTZ = 20_000;
   static final int MAX_HERTZ = 1_000_000;
 
   static final String MOST_FIRST = "most significant bit first";
@@ -133,10 +133,11 @@ public class ShiftOut implements ProcessNode<ShiftOut.Config> {
               label = "Bit rate (Hz)",
               defaultValue = "" + DEFAULT_HERTZ,
               help =
-                  "The highest rate the bits are clocked at, 1 Hz to 1,000,000 Hz (100,000 is the"
+                  "The highest rate the bits are clocked at, 1 Hz to 1,000,000 Hz (20,000 is the"
                       + " default). The real rate is lower at the top: every level change is a call"
                       + " into the kernel, a few microseconds on a Raspberry Pi. The node's result"
-                      + " says the rate reached. A frame may take at most 10 seconds at this rate.")
+                      + " says the rate reached. A frame may take at most 10 seconds at this rate."
+                      + " If a strip lights only partly or shows wrong colours, lower the bit rate.")
           Integer bitRate,
       @Field(
               label = "Bytes from",

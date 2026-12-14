@@ -81,9 +81,9 @@ class ShiftOutTest {
       assertThat(out.payload().get("sent").asInt()).isEqualTo(40);
       assertThat(out.payload().get("bits").asInt()).isEqualTo(320);
       assertThat(out.payload().get("milliseconds").asDouble())
-          .as("320 bits at 100 kHz take 3.2 ms at the least")
-          .isGreaterThanOrEqualTo(3.2);
-      assertThat(out.payload().get("hertz").asLong()).isBetween(1L, 100_000L);
+          .as("320 bits at the default 20 kHz take 16 ms at the least")
+          .isGreaterThanOrEqualTo(16.0);
+      assertThat(out.payload().get("hertz").asLong()).isBetween(1L, 20_000L);
     }
     assertThat(MockBackend.LINE_SETS.getLast().closed).as("lines let go at stop").isTrue();
   }
@@ -255,7 +255,7 @@ class ShiftOutTest {
                   assertThat(l)
                       .contains(
                           "Simulated: would send 01 02 on data line 23 (header pin 16) and clock line"
-                              + " 24 (header pin 18) of /dev/gpiochip0 at up to 100000 Hz; the lines"
+                              + " 24 (header pin 18) of /dev/gpiochip0 at up to 20000 Hz; the lines"
                               + " were left alone."));
     }
     assertThat(MockBackend.opens).isZero();
@@ -305,6 +305,21 @@ class ShiftOutTest {
 
   private static ShiftOut.Config config(Integer data, Integer clock, Integer latch, Integer rate, String source, String bytes) {
     return new ShiftOut.Config("pi", data, clock, latch, null, null, null, rate, source, null, null, bytes, null);
+  }
+
+  @Test
+  void theDefaultBitRateIsOneAStripReadsEveryFrameAtAndTheHelpSaysWhatToDoWhenItDoesNot() throws Exception {
+    // a real APA102 strip (8 pixels, Raspberry Pi 5) read every frame at 20 and 40 kHz, and lost some from 60 kHz up; the default is the lower of the two
+    com.modcron.node.Field bitRate = null;
+    for (var component : ShiftOut.Config.class.getRecordComponents()) {
+      if (component.getName().equals("bitRate")) {
+        bitRate = component.getAnnotation(com.modcron.node.Field.class);
+      }
+    }
+    assertThat(bitRate).isNotNull();
+    assertThat(bitRate.defaultValue()).isEqualTo("20000");
+    assertThat(ShiftOut.DEFAULT_HERTZ).isEqualTo(20_000);
+    assertThat(bitRate.help()).contains("lower the bit rate");
   }
 
   @Test
