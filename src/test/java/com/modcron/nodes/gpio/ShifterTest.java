@@ -208,10 +208,15 @@ class ShifterTest {
         new Shifter(fake, s, new Shifter.RealPacer(() -> false)).frame(new byte[] {1, 2, 3, 4});
     assertThat(done.nanos()).isGreaterThanOrEqualTo(32 * 50_000L);
     assertThat(done.hertz()).isLessThanOrEqualTo(20_000);
-    assertThat(done.hertz()).as("close to it on a quiet machine").isGreaterThan(5_000);
     // and measured on the fake's own call times: no level shorter than half a period
     for (int i = 1; i < fake.times.size() - 1; i++) {
       assertThat(fake.times.get(i) - fake.times.get(i - 1)).as("gap " + i).isGreaterThanOrEqualTo(25_000L);
     }
+    // Only lower bounds above: how much slower a loaded machine is cannot be asserted. How close
+    // the rate comes to the one set is asserted on a clock the test controls.
+    Shifter.Done exact =
+        new Shifter(lines(0), s, new FakeClock()).frame(new byte[] {1, 2, 3, 4});
+    assertThat(exact.nanos()).isEqualTo(32 * 50_000L);
+    assertThat(exact.hertz()).isEqualTo(20_000);
   }
 }
