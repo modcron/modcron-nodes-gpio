@@ -44,6 +44,9 @@ own calls to the kernel against devices that are no GPIO chip. Shift Out: tried 
 - **Needs Node API 0.9** (a server that has it; 0.8 was the first with the native-access setting).
 - **Build:** Java 26 or newer and Maven, with the Node API in your local Maven repository. `mvn verify` runs the tests,
   which need Modcron's engine and test harness (not public yet).
+  The pom pins the Node API this plugin is built for (0.9); to run the tests against an engine built on a newer one, give
+  that version too: `mvn verify -Dmodcron.node-api.version=<the engine's Node API>`. The tests on the pinned 0.9 under a newer
+  engine fail with `NoSuchMethodError` or `NoSuchFieldError`: that is the mix, not the plugin.
 
 ## Raspberry Pi: Modcron in Docker
 
