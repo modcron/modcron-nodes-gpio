@@ -25,7 +25,7 @@ import java.util.List;
 @NodeType(
     id = "i2c-read",
     name = "I2C Read",
-    category = "gpio",
+    category = "hardware",
     icon = "download",
     description =
         "Reads bytes from a device on an I2C bus for each Modcron message: a sensor, a clock, an"

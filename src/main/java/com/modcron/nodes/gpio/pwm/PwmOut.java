@@ -36,7 +36,7 @@ import tools.jackson.databind.JsonNode;
 @NodeType(
     id = "pwm-out",
     name = "PWM Out",
-    category = "gpio",
+    category = "hardware",
     icon = "wave-square",
     description =
         "Runs pulse width modulation on a GPIO line: high for the duty's share of each period, low"

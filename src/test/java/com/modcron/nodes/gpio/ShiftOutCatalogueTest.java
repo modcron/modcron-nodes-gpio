@@ -29,7 +29,7 @@ class ShiftOutCatalogueTest {
   void itIsDescribedAndEveryFieldHasHelpInTheWordsOfTheOtherGpioNodes() {
     NodeTypeInfo t = load();
     assertThat(t.name()).isEqualTo("Shift Out");
-    assertThat(t.category()).isEqualTo("gpio");
+    assertThat(t.category()).isEqualTo("hardware");
     assertThat(t.icon()).isNotBlank();
     assertThat(t.simulateSafe()).isFalse();
     assertThat(t.description())

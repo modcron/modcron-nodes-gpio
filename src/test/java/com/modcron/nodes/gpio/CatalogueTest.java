@@ -36,7 +36,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("gpio-in", "gpio-out");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("gpio");
+      assertThat(t.category()).as(t.id()).isEqualTo("hardware");
       assertThat(t.icon()).as(t.id()).isNotBlank();
       assertThat(t.description()).as(t.id()).isNotBlank();
       assertThat(BARE_MESSAGE.matcher(t.description()).find())

@@ -26,7 +26,7 @@ import java.util.List;
 @NodeType(
     id = "spi-transfer",
     name = "SPI Transfer",
-    category = "gpio",
+    category = "hardware",
     icon = "arrows-exchange",
     description =
         "Makes one SPI transfer for each Modcron message: sends bytes to the device and writes the"

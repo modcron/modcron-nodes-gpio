@@ -34,7 +34,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "gpio-out",
     name = "GPIO Out",
-    category = "gpio",
+    category = "hardware",
     icon = "bulb",
     description =
         "Sets a GPIO line high (3.3 V) or low (0 V) for each Modcron message: an LED, a relay"

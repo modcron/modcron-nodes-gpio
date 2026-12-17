@@ -32,7 +32,7 @@ import java.util.List;
 @NodeType(
     id = "gpio-in",
     name = "GPIO In",
-    category = "gpio",
+    category = "hardware",
     icon = "plug-connected",
     takesOutsideInput = true,
     description =

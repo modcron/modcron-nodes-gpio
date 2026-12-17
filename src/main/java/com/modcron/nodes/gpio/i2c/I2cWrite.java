@@ -21,7 +21,7 @@ import java.util.List;
 @NodeType(
     id = "i2c-write",
     name = "I2C Write",
-    category = "gpio",
+    category = "hardware",
     icon = "upload",
     description =
         "Writes bytes to a device on an I2C bus for each Modcron message: a setting, a display's"

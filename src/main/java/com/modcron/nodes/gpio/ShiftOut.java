@@ -32,7 +32,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "shift-out",
     name = "Shift Out",
-    category = "gpio",
+    category = "hardware",
     icon = "binary",
     oneWorker = true,
     description =
