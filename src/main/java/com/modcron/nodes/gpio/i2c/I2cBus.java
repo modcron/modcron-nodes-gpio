@@ -23,8 +23,8 @@ import java.util.List;
             + " one bus take turns. A node using it raises its alarm, in words, when the device is"
             + " not there or the server may not open it. In a container the device must be passed"
             + " in (devices: /dev/i2c-1) and the server's user given the device's group"
-            + " (group_add); the server must also allow this plugin native access. The plugin's"
-            + " README shows how.",
+            + " (group_add); the server must also allow GPIO first (setting"
+            + " modcron.plugins.native-access). The plugin's README shows how.",
     icon = "topology-bus")
 public record I2cBus(
     @Field(

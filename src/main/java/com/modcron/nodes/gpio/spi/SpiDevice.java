@@ -25,8 +25,8 @@ import java.util.List;
             + " one SPI device take turns. A node using it raises its alarm, in words, when the"
             + " device is not there or the server may not open it. In a container the device must"
             + " be passed in (devices: /dev/spidev0.0) and the server's user given the device's"
-            + " group (group_add); the server must also allow this plugin native access. The"
-            + " plugin's README shows how.",
+            + " group (group_add); the server must also allow GPIO first (setting"
+            + " modcron.plugins.native-access). The plugin's README shows how.",
     icon = "arrows-exchange")
 public record SpiDevice(
     @Field(

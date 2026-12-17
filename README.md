@@ -41,7 +41,7 @@ own calls to the kernel against devices that are no GPIO chip. Shift Out: tried 
   names `modcron-nodes-gpio`; the container image then adds the flag itself. Without it the server does not start
   the plugin's nodes and says so, naming the setting.
 - **Native libraries:** none in the jar, and none loaded but the system's C library. libgpiod is not needed.
-- **Needs Node API 0.9** (a server that has it; 0.8 was the first with the native-access setting).
+- **Needs Node API 0.10** (a server that has it; 0.8 was the first with the native-access setting).
 - **Build:** Java 26 or newer and Maven, with the Node API in your local Maven repository. `mvn verify` runs the tests,
   which need Modcron's engine and test harness (not public yet).
   The pom pins the Node API this plugin is built for (0.9); to run the tests against an engine built on a newer one, give

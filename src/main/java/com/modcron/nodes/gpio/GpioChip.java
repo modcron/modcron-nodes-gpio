@@ -24,8 +24,8 @@ import java.util.regex.Pattern;
             + " when the device is not there or the server may not open it, and refuses to start"
             + " when the device is not a GPIO chip's. In a"
             + " container the device must be passed in (devices: /dev/gpiochip0) and the server's"
-            + " user given the device's group (group_add); the server must also allow this plugin"
-            + " native access. The plugin's README shows how.",
+            + " user given the device's group (group_add); the server must also allow GPIO"
+            + " first (setting modcron.plugins.native-access). The plugin's README shows how.",
     icon = "cpu")
 public record GpioChip(
     @Field(

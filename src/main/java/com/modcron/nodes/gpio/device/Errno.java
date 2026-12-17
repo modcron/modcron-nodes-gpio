@@ -56,12 +56,9 @@ public final class Errno {
             + doing
             + " "
             + what
-            + ": this server does not allow the plugin "
+            + ": this server has not allowed GPIO to reach the machine's devices yet (add "
             + DeviceAccess.PLUGIN_ID
-            + " native access, which it needs to reach the machine's devices. Name "
-            + DeviceAccess.PLUGIN_ID
-            + " in the server setting modcron.plugins.native-access (in the container image, the"
-            + " environment variable MODCRON_PLUGINS_NATIVE_ACCESS) and restart the server.";
+            + " to the setting modcron.plugins.native-access, then restart the server).";
       }
     }
     int n = of(failure);
@@ -106,6 +103,6 @@ public final class Errno {
       deepest = deepest.getCause();
     String m = deepest.getMessage();
     if (m != null && !m.isBlank() && m.length() < 300) return m;
-    return "it failed (" + deepest.getClass().getSimpleName() + ")";
+    return "it failed and the system gave no reason";
   }
 }

@@ -27,9 +27,17 @@ class DeviceAccessTest {
         new IllegalStateException(
             "x", new IllegalCallerException("Illegal native access from an unnamed module"));
     assertThat(Errno.words(refused, "open", "line 4 of /dev/gpiochip0"))
-        .startsWith("Could not open line 4 of /dev/gpiochip0: this server does not allow")
-        .contains("modcron.plugins.native-access")
-        .contains("MODCRON_PLUGINS_NATIVE_ACCESS");
+        .isEqualTo(
+            "Could not open line 4 of /dev/gpiochip0: this server has not allowed GPIO to reach the machine's"
+                + " devices yet (add modcron-nodes-gpio to the setting modcron.plugins.native-access, then"
+                + " restart the server).");
+  }
+
+  @Test
+  void anErrorWithNoWordsIsNeverSaidAsAJavaClassName() {
+    assertThat(Errno.words(new RuntimeException(), "read", "line 4 of /dev/gpiochip0"))
+        .isEqualTo("Could not read line 4 of /dev/gpiochip0: it failed and the system gave no reason.")
+        .doesNotContain("Exception");
   }
 
   @Test
