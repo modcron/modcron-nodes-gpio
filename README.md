@@ -363,7 +363,7 @@ line).
 
 Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright 2026 Luumo Factory Limited.
 
-The jar contains Pi4J 4.0.2 (`pi4j-core`, `pi4j-plugin-ffm`; Apache License 2.0) and SLF4J 2.0.17 (MIT), relocated
+The jar contains Pi4J 4.0.2 (`pi4j-core`, `pi4j-plugin-ffm`; Apache License 2.0) and SLF4J 2.0.20 (MIT), relocated
 under `com.modcron.nodes.gpio.shaded`; their licence texts are in [LICENSES/](LICENSES/). Pi4J's mock provider is used
 by the tests only and is not in the jar. (Some of Pi4J 4.0.2's source files, in its mock provider and the FFM module's
 `module-info.java`, still carry an older LGPL header; the project, its published jars and their poms are Apache-2.0.

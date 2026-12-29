@@ -20,7 +20,7 @@ folder and in the jar's META-INF/LICENSES/.
       More information about licensing terms can be found at: https://pi4j.com/license.html
       (in full in LICENSES/pi4j-NOTICE.txt)
 
-  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+  SLF4J API and SLF4J NOP provider 2.0.20 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
     Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. Pi4J logs through it; the plugin's copy logs
     nowhere. Relocated to com.modcron.nodes.gpio.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
 
