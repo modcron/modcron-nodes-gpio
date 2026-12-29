@@ -29,7 +29,7 @@
     <pi4j.version>4.0.2</pi4j.version>
     <slf4j.version>2.0.17</slf4j.version>
     <asm.version>9.11.1</asm.version>
-    <pmd.version>7.30.0</pmd.version>
+    <pmd.version>7.31.0</pmd.version>
   </properties>
 
   <dependencyManagement>
