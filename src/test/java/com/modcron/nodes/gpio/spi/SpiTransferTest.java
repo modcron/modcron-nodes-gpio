@@ -136,9 +136,10 @@ class SpiTransferTest {
       // whichever started first keeps the device; the other settings are refused, naming it
       assertThat(refusal)
           .containsPattern(
-              "The SPI device of /dev/spidev0.0 is already used by node '[abc]' with mode 0 at"
-                  + " \\d+ Hz; this node asks for mode 0 at \\d+ Hz\\. One device is wired"
-                  + " there: give every node the same settings for it \\(one service\\)\\.");
+              "The SPI device is already used by node '[abc]' with other settings: give every"
+                  + " node the same ones\\. One device is wired there, so use one service\\. It has"
+                  + " mode 0 at \\d+ Hz; this node asks for mode 0 at \\d+ Hz\\. Device"
+                  + " /dev/spidev0.0\\.");
     }
   }
 }

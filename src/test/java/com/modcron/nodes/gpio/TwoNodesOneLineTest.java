@@ -36,6 +36,15 @@ class TwoNodesOneLineTest {
     return all;
   }
 
+  private static EngineEvent awaitEvent(List<EngineEvent> events, String kind)
+      throws InterruptedException {
+    for (int i = 0; i < 100; i++) {
+      for (EngineEvent e : events) if (e.kind().equals(kind)) return e;
+      Thread.sleep(50);
+    }
+    throw new AssertionError("No " + kind + " event; events: " + events);
+  }
+
   static String awaitRefusal(SmallServer server, List<EngineEvent> events)
       throws InterruptedException {
     for (int i = 0; i < 100; i++) {
@@ -58,13 +67,27 @@ class TwoNodesOneLineTest {
       server.node("other", "gpio-in", Map.of("chip", "pi", "line", 27)).toSink("other", "out");
       server.deploy();
       server.engine().monitor().awaitTriggersListening();
-      String refusal = awaitRefusal(server, events);
-      assertThat(refusal)
-          .containsAnyOf(
-              "Line 17 (header pin 11) of /dev/gpiochip0 is already used by node 'doorbell' in"
-                  + " flow",
-              "Line 17 (header pin 11) of /dev/gpiochip0 is already used by node 'button' in flow")
-          .contains("Only one node may use it");
+      // The alarm cuts a long cause at its end, so which text is read matters: the whole refusal
+      // is in the crash's event and the node log, its start in the alarm.
+      EngineEvent crash = awaitEvent(events, "node-crashed");
+      String refused = crash.nodeId();
+      assertThat(refused).isIn("doorbell", "button");
+      String holder = refused.equals("doorbell") ? "button" : "doorbell";
+      String start =
+          "Line 17 (header pin 11) is already used by node '"
+              + holder
+              + "': pick another, or remove one node.";
+      String whole =
+          start
+              + " Only one node may use it. Device /dev/gpiochip0, used in flow 'kit-small'.";
+      assertThat(crash.text()).contains(whole);
+      assertThat(server.engine().operate().log(LogQuery.all(1000)))
+          .anyMatch(l -> refused.equals(l.nodeId()) && l.text().equals(whole + " Not starting."));
+      // Some Modcron versions raise no alarm for a crashed trigger. Where one is raised, it is
+      // there before the crash's event.
+      assertThat(events)
+          .filteredOn(e -> e.kind().equals("node-alarm") && refused.equals(e.nodeId()))
+          .allSatisfy(e -> assertThat(e.text()).contains(start));
       boolean doorbell = server.engine().monitor().listening("doorbell");
       boolean button = server.engine().monitor().listening("button");
       assertThat(doorbell ^ button).as("exactly one of the two listens").isTrue();
@@ -89,7 +112,7 @@ class TwoNodesOneLineTest {
       server.deploy();
       String refusal = awaitRefusal(server, events);
       assertThat(refusal)
-          .contains("Line 22 (header pin 15) of /dev/gpiochip0 is already used by node 'button'");
+          .contains("Line 22 (header pin 15) is already used by node 'button'");
       for (int i = 0; i < 100; i++) {
         var lamp =
             server.engine().monitor().status(null, null).stream()

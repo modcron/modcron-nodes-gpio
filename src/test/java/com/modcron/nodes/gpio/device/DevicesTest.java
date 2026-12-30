@@ -36,8 +36,8 @@ class DevicesTest {
       assertThatThrownBy(() -> Devices.claim(BUS, "0x48", "address 0x48", node("d")))
           .isInstanceOf(ClaimRefused.class)
           .hasMessage(
-              "Address 0x48 of /dev/i2c-1 is already used by node 'a' in flow 'Flow'. Only one node"
-                  + " may use it: pick another, or remove one of the nodes.");
+              "Address 0x48 is already used by node 'a': pick another, or remove one node. Only"
+                  + " one node may use it. Device /dev/i2c-1, used in flow 'Flow'.");
     }
     assertThat(Devices.openDevices()).isZero();
   }

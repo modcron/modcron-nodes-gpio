@@ -73,15 +73,15 @@ public final class Devices {
             stale.flowName == null || stale.flowName.isBlank()
                 ? ""
                 : " in flow '" + stale.flowName + "'";
+        // What to do comes first: a start refusal can reach the operator cut off at its end.
         throw new ClaimRefused(
             capitalised(what)
-                + " of "
-                + device.path()
                 + " is already used by node '"
                 + stale.nodeName
-                + "'"
-                + flow
-                + ". Only one node may use it: pick another, or remove one of the nodes.");
+                + "': pick another, or remove one node. Only one node may use it. Device "
+                + device.path()
+                + (flow.isEmpty() ? "" : ", used" + flow)
+                + ".");
       }
       claim = new Claim(device, key, what, node, open.context, open.turns);
       open.claims.put(key, claim);

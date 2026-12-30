@@ -279,8 +279,8 @@ class ShiftOutTest {
       String refusal = TwoNodesOneLineTest.awaitRefusal(server, events);
       assertThat(refusal)
           .containsAnyOf(
-              "Line 24 (header pin 18) of /dev/gpiochip0 is already used by node 'lamp' in flow",
-              "Line 24 (header pin 18) of /dev/gpiochip0 is already used by node 'strip' in flow");
+              "Line 24 (header pin 18) is already used by node 'lamp':",
+              "Line 24 (header pin 18) is already used by node 'strip':");
       for (int i = 0; i < 100; i++) {
         var strip = server.engine().monitor().status(null, null).stream().filter(r -> r.nodeId().equals("strip")).findFirst();
         var lamp = server.engine().monitor().status(null, null).stream().filter(r -> r.nodeId().equals("lamp")).findFirst();

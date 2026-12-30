@@ -76,18 +76,19 @@ public final class Shared {
       } else if (!Objects.equals(e.settings, settings) && !onlyUser(e, node)) {
         String other = e.users.entrySet().stream().filter(u -> !u.getKey().equals(node.id()))
             .map(Map.Entry::getValue).findFirst().orElse("another node");
+        // what to do comes first, as in Devices.claim
         throw new ClaimRefused(
             capitalised(what)
-                + " of "
-                + device.path()
                 + " is already used by node '"
                 + other
-                + "' with "
+                + "' with other settings: give every node the same ones. One device is wired"
+                + " there, so use one service. It has "
                 + e.settings
                 + "; this node asks for "
                 + settings
-                + ". One device is wired there: give every node the same settings for it (one"
-                + " service).");
+                + ". Device "
+                + device.path()
+                + ".");
       } else if (!Objects.equals(e.settings, settings)) {
         // the only user, restarted with new settings: make the IO again
         drop(e);
