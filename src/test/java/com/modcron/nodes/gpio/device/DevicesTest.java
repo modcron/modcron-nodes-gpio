@@ -43,6 +43,19 @@ class DevicesTest {
   }
 
   @Test
+  void aHolderWithoutAFlowNameLeavesTheFlowOutOfTheRefusal() throws Exception {
+    for (String flow : new String[] {null, " "}) {
+      NodeInfo holder = new NodeInfo("a", "a", "test", "f", flow, "default", "Default");
+      try (Claim a = Devices.claim(BUS, "0x48", "address 0x48", holder)) {
+        assertThatThrownBy(() -> Devices.claim(BUS, "0x48", "address 0x48", node("d")))
+            .as("flow name '%s'", flow)
+            .hasMessageEndingWith(" Device /dev/i2c-1.");
+      }
+    }
+    assertThat(Devices.openDevices()).isZero();
+  }
+
+  @Test
   void theSameNodeClaimingAgainTakesItOver() throws Exception {
     Claim old = Devices.claim(BUS, "0x48", "address 0x48", node("a"));
     try (Claim again = Devices.claim(BUS, "0x48", "address 0x48", node("a"))) {
