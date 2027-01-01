@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * The smallest server Modcron is made for (a 128 MB heap), two GPIO In nodes at once, each flooded
+ * A small server Modcron is made for (a 128 MB heap), two GPIO In nodes at once, each flooded
  * with 200,000 edges as fast as a thread can make them: edges are sent or left out, the heap holds
  * and the server never exits.
  */

@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * The smallest server Modcron is made for (a 128 MB heap): two Shift Out nodes at once, each sent
+ * A small server Modcron is made for (a 128 MB heap): two Shift Out nodes at once, each sent
  * frames at its limit (4096 bytes, one as an array of numbers and one as hex text) as fast as they
  * are taken, with every tenth one over the limit. Every Modcron message is handled or refused in
  * words, and the server never exits.

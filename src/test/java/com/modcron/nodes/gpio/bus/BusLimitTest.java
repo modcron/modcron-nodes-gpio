@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * The smallest server Modcron is made for (a 128 MB heap): an SPI Transfer and an I2C Write at
+ * A small server Modcron is made for (a 128 MB heap): an SPI Transfer and an I2C Write at
  * once, each sent Modcron messages at its limit (4096 bytes a transfer) as fast as they are taken.
  * Every Modcron message is handled or refused in words, and the server never exits.
  */
